@@ -372,22 +372,32 @@ footer .notice{margin:0;max-width:none;padding:17px 0 23px;color:#c1bdb7;font-si
 
 /* The opening follows the original monogram and uses the lettering from the supplied logo. */
 .intro{display:none}
-.first .intro{position:fixed;inset:0;display:grid;place-items:center;z-index:90;pointer-events:none;color:#fffaf0;animation:retire 1.42s step-end forwards}
-.drape{position:absolute;inset:0 49.95% 0 0;background:linear-gradient(115deg,#171614,#23211d);animation:part .57s cubic-bezier(.68,.02,.22,1) .83s both}
-.drape.b{inset:0 0 0 49.95%;background:linear-gradient(65deg,#23211d,#171614);--move:101%}
-.signature{position:relative;width:clamp(214px,22vw,340px);aspect-ratio:1044/510;animation:signature-out .28s ease .79s both}
+/* The join is midway between the H crossbar (236) and the i stem (260). */
+.first .intro{
+ --logo-width:clamp(214px,22vw,340px);
+ --join:calc(var(--logo-width)*248/1044);
+ --split:calc(50% - var(--logo-width)/2 + var(--join));
+ position:fixed;inset:0;display:block;overflow:hidden;z-index:90;pointer-events:none;
+ color:#fffaf0;animation:retire 1.42s step-end forwards
+}
+.drape{position:absolute;top:0;bottom:0;overflow:hidden;animation:part .57s cubic-bezier(.58,.04,.26,1) .83s both}
+.drape.a{left:0;width:calc(var(--split) + 1px);background:linear-gradient(115deg,#171614,#23211d)}
+.drape.b{left:var(--split);right:0;background:linear-gradient(65deg,#23211d,#171614);--move:101%}
+.signature{position:absolute;top:50%;transform:translateY(-50%);width:var(--logo-width);aspect-ratio:1044/510}
+.drape.a .signature{right:calc(var(--join) + 1px - var(--logo-width))}
+.drape.b .signature{left:calc(-1 * var(--join))}
 .signature>*{position:absolute;inset:0;width:100%;height:100%}
 .signature .stroke{stroke-dasharray:1;animation:stroke-in .37s var(--ease) both}
 .signature .bar{animation-delay:.11s}
 .signature .second{animation-delay:.18s}
 .signature .dot{animation-duration:.16s;animation-delay:.37s;stroke:#e6c499}
-.signature>div{background:url(heyse.png) center/100% no-repeat;clip-path:inset(var(--y1) 0 var(--y2) 37%);animation:sign-in .43s var(--ease) var(--delay) both}
+.signature>div{background:url(heyse.png) center/100% no-repeat;clip-path:inset(var(--y1) 0 var(--y2) 37%);animation:sign-in .43s var(--ease) var(--delay) both,lettering-out .23s ease-in-out .89s forwards}
 .signature-name{--y1:12%;--y2:52%;--delay:.22s}
 .signature-first{--y1:49%;--y2:17%;--delay:.29s}
 .signature-tag{--y1:85%;--y2:0%;--delay:.36s}
 @keyframes stroke-in{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes sign-in{from{clip-path:inset(var(--y1) 63% var(--y2) 37%);opacity:.2;transform:translateX(-6px)}}
-@keyframes signature-out{to{opacity:0;transform:scale(1.035)}}
+@keyframes lettering-out{from{opacity:1}to{opacity:0}}
 @keyframes part{to{transform:translateX(var(--move,-101%))}}
 @keyframes retire{to{visibility:hidden}}
 .first .hero-text .location,.first .hero-text .btn,.first .hero-base,.first .top:not(.docked) .shell{animation:arrive .65s var(--ease) 1.03s backwards}

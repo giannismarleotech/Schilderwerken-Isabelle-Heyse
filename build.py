@@ -90,17 +90,20 @@ def path(key):
 allpages=[]
 def intro():
  return '''<div class="intro" aria-hidden="true">
- <div class="drape a"></div><div class="drape b"></div>
- <div class="signature">
+ <div class="drape a"><div class="signature">
+ <svg viewBox="0 0 1044 510" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <g stroke="currentColor" fill="none">
+ <path class="stroke stem" pathLength="1" d="M15.5 505V6" stroke-width="21"/>
+ <path class="stroke bar" pathLength="1" d="M26 285H236" stroke-width="8"/>
+ </g></svg></div></div>
+ <div class="drape b"><div class="signature">
  <svg viewBox="0 0 1044 510" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <g stroke="currentColor" stroke-width="21" fill="none">
- <path class="stroke stem" pathLength="1" d="M15.5 505V6"/>
- <path class="stroke bar" pathLength="1" d="M26 285H236" stroke-width="8"/>
  <path class="stroke second" pathLength="1" d="M270.5 86V505"/>
  <path class="stroke dot" pathLength="1" d="M270.5 42V6"/>
  </g></svg>
  <div class="signature-name"></div><div class="signature-first"></div>
- <div class="signature-tag"></div></div></div>'''
+ <div class="signature-tag"></div></div></div></div>'''
 def make(key,title,desc,content,cover=9,classes=''):
  full=title+' | Isabelle Heyse' if key else title
  robots='index,follow,max-image-preview:large' if live and key!='404' else 'noindex,nofollow'
@@ -118,7 +121,7 @@ def make(key,title,desc,content,cover=9,classes=''):
 <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/hi.svg?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest"><link rel="preload" href="/assets/jost.woff2" as="font" type="font/woff2" crossorigin>
-{preload}<link rel="stylesheet" href="/assets/site.css?v=studio"><script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
+{preload}<link rel="stylesheet" href="/assets/site.css?v={'monogram' if not key else 'studio'}"><script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
 <script>if(location.pathname=='/'&&!location.hash&&(!document.referrer.startsWith(location.origin+'/')||performance.getEntriesByType('navigation')[0]?.type==='reload')&&!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('first')</script>
 <script defer src="/assets/site.js?v=studio"></script></head>
 <body class="{classes}">{startup}{header(key)}<main id="inhoud">{content}</main>{footer(key)}</body></html>'''
