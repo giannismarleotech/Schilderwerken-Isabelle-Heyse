@@ -33,8 +33,14 @@ for f in root.rglob('*.html'):
  p.feed(html)
  assert html.count("Dit is een voorbeeldwebsite van Marleo Tech.")==1,f
  assert p.count==1, f
+ assert 'href="/favicon.ico"' in html and 'href="/apple-touch-icon.png"' in html, f
+ assert 'rel="manifest"' in html and 'type="image/svg+xml"' in html, f
  assert '<title>' in html and 'name="description"' in html,f
  json.loads(html.split('<script type="application/ld+json">')[1].split('</script>')[0])
+for icon in json.loads((root/'site.webmanifest').read_text())['icons']:
+ data=(root/icon['src'].lstrip('/')).read_bytes()
+ assert data[:8]==b'\x89PNG\r\n\x1a\n'
+ assert (int.from_bytes(data[16:20],'big'),int.from_bytes(data[20:24],'big'))==tuple(map(int,icon['sizes'].split('x')))
 for f,t,frag in links:
  assert t.is_file(),(f,t)
  if frag:assert frag in keys[t],(f,t,frag)

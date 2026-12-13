@@ -13,7 +13,7 @@ gids='https://www.goudengids.be/bedrijf/Deinze/L13309914/Isabelle+Marie-Therese+
 mail='info@isabelleheyse.be'
 wa='https://wa.me/32474655064'
 tel='tel:+32474655064'
-nav={'':'Home','realisaties':'Realisaties','diensten':'Diensten','over-isabelle':'Over Isabelle','contact':'Contact'}
+nav={'':'Home','realisaties':'Realisaties','diensten':'Diensten','kleuren':'Kleuren','over-isabelle':'Over Isabelle','contact':'Contact'}
 info={'privacy':'Privacybeleid','cookies':'Cookiebeleid','algemene-voorwaarden':'Algemene voorwaarden'}
 external='target="_blank" rel="noopener noreferrer"'
 def ico(key):
@@ -32,9 +32,17 @@ def social():
  return '<div class="social">'+''.join(f'<a href="{esc(h)}" aria-label="{label}" title="{label}" {external}>{ico(i)}</a>' for i,h,label in [('insta',instagram,'Instagram'),('fb',facebook,'Facebook'),('wa',wa,'WhatsApp'),('pin',maps,'Google Maps')])+'</div>'
 def brand(dark=False):
  return f'<img class="brand" width="1044" height="510" alt="Heyse Isabelle – Schilder- en decoratiewerken" src="/assets/heyse{"-zwart" if dark else ""}.png">'
-def image(i,sizes='(max-width: 760px) 100vw, 52vw',eager=False):
+def dimensions(i,small=''):
+ # Our portfolio export consists of VP8 WebP photographs.
+ with (root/f'assets/werk/{i}{small}.webp').open('rb') as f:
+  header=f.read(40)
+  k=header.index(b'\x9d\x01\x2a')+3
+  return int.from_bytes(header[k:k+2],'little')&16383,int.from_bytes(header[k+2:k+4],'little')&16383
+def image(i,sizes='(max-width: 840px) 100vw, 52vw',eager=False):
+ w,h=dimensions(i)
+ sw=dimensions(i,'-s')[0]
  attrs='loading="lazy" decoding="async"' if not eager else 'fetchpriority="high"'
- return f'<img {attrs} alt="{esc(alt[i])}" src="/assets/werk/{i}.webp" srcset="/assets/werk/{i}-s.webp 820w, /assets/werk/{i}.webp 1700w" sizes="{sizes}">'
+ return f'<img {attrs} width="{w}" height="{h}" alt="{esc(alt[i])}" src="/assets/werk/{i}.webp" srcset="/assets/werk/{i}-s.webp {sw}w, /assets/werk/{i}.webp {w}w" sizes="{sizes}">'
 def btn(link,txt,cls=''):
  return f'<a class="btn {cls}" href="{link}"><span>{txt}</span></a>'
 def textlink(h,t):
@@ -51,14 +59,16 @@ def award():
 def header(key):
  active=key.split('/')[0]
  links=''
- for k,t in nav.items():
+ for pos,(k,t) in enumerate(nav.items()):
   current=' aria-current="page"' if k==active else ''
   href=f'/{k}/' if k else '/'
-  links+=f'<a href="{href}"{current}>{t}</a>'
+  cls=' class="nav-contact"' if k=='contact' else ''
+  links+=f'<a href="{href}"{current}{cls} style="--step:{pos}">{t}</a>'
  return f'''<a href="#inhoud" class="skip">Naar inhoud</a>
- <header class="top {'transparent' if not key else ''}"><div class="shell">
+ <div class="top-anchor"></div><header class="top {'transparent' if not key else ''}"><div class="shell">
  <a href="/" class="home-logo" aria-label="Isabelle Heyse, home">{brand(bool(key))}</a>
  <nav id="navigation" aria-label="Hoofdnavigatie">{links}<div class="mobile-foot">{social()}</div></nav>
+ <a class="call-short" href="/contact/">Contact</a>
  <button class="burger" aria-controls="navigation" aria-expanded="false" aria-label="Menu openen"><span></span><span></span></button>
  </div></header>'''
 def footlinks(links):
@@ -78,33 +88,54 @@ def footer(key):
 def path(key):
  return '/'+key+'/' if key else '/'
 allpages=[]
+def intro():
+ return '''<div class="intro" aria-hidden="true">
+ <div class="drape a"></div><div class="drape b"></div>
+ <div class="signature">
+ <svg viewBox="0 0 1044 510" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <g stroke="currentColor" stroke-width="21" fill="none">
+ <path class="stroke stem" pathLength="1" d="M15.5 505V6"/>
+ <path class="stroke bar" pathLength="1" d="M26 285H236" stroke-width="8"/>
+ <path class="stroke second" pathLength="1" d="M270.5 86V505"/>
+ <path class="stroke dot" pathLength="1" d="M270.5 42V6"/>
+ </g></svg>
+ <div class="signature-name"></div><div class="signature-first"></div>
+ <div class="signature-tag"></div></div></div>'''
 def make(key,title,desc,content,cover=9,classes=''):
  full=title+' | Isabelle Heyse' if key else title
  robots='index,follow,max-image-preview:large' if live and key!='404' else 'noindex,nofollow'
  ld={'@context':'https://schema.org','@type':'HousePainter','name':'Schilderwerken Isabelle Heyse','url':url+'/','telephone':'+32474655064','email':mail,'vatID':'BE0697738024','image':url+f'/assets/werk/{cover}.webp','logo':url+'/assets/heyse-zwart.png','address':{'@type':'PostalAddress','streetAddress':'Aaltersesteenweg 19','addressLocality':'Deinze','postalCode':'9800','addressCountry':'BE'},'award':'Decoratie Awards 2023 – Beste Vakvrouw','sameAs':[facebook,instagram],'hasMap':maps}
- startup='''<div class="intro" aria-hidden="true"><div>'''+brand()+'''</div></div>''' if not key else ''
+ startup=intro() if not key else ''
+ preload='<link rel="preload" href="/assets/heyse.png" as="image">' if not key else ''
  body=f'''<!doctype html>
 <html lang="nl-BE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(full)}</title><meta name="description" content="{esc(desc)}"><meta name="robots" content="{robots}">
 <link rel="canonical" href="{url+path(key)}"><meta name="theme-color" content="#181714">
 <meta property="og:url" content="{url+path(key)}"><meta property="og:locale" content="nl_BE"><meta property="og:type" content="website">
 <meta property="og:title" content="{esc(full)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{url}/assets/werk/{cover}.webp">
-<link rel="icon" href="/assets/hi.svg"><link rel="preload" href="/assets/jost.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css"><script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
-<script>if(location.pathname=='/'&&!location.hash&&!document.referrer.startsWith(location.origin+'/')&&!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('first')</script>
-<script defer src="/assets/site.js"></script></head>
+<link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/hi.svg?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest"><link rel="preload" href="/assets/jost.woff2" as="font" type="font/woff2" crossorigin>
+{preload}<link rel="stylesheet" href="/assets/site.css?v=studio"><script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script>
+<script>if(location.pathname=='/'&&!location.hash&&(!document.referrer.startsWith(location.origin+'/')||performance.getEntriesByType('navigation')[0]?.type==='reload')&&!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('first')</script>
+<script defer src="/assets/site.js?v=studio"></script></head>
 <body class="{classes}">{startup}{header(key)}<main id="inhoud">{content}</main>{footer(key)}</body></html>'''
  target=root/key/'index.html' if key!='404' else root/'404.html'
  target.parent.mkdir(exist_ok=True,parents=True)
  target.write_text(body)
  if key!='404':allpages.append(url+path(key))
+def sample(palette):
+ return ''.join(f'<i style="--paint:#{x.split(":")[1]}"></i>' for x in palette.split('|'))
 def tile(p,eager=False):
  slug,name,cat,kind,images,desc,palette=p
  return f'''<a class="tile" href="/realisaties/{slug}/" data-filter="{cat}" data-rise>
- <div class="frame">{image(images[0],eager=eager)}<span class="look">Bekijk project</span></div>
+ <div class="frame">{image(images[0],eager=eager)}<span class="look">Bekijk project</span>
+ <span class="material" aria-hidden="true">{sample(palette)}</span></div>
  <div class="caption"><h3>{name}</h3><span>{kind}</span></div></a>'''
 def grid(numbers,cls=''):
- return '<div class="grid '+cls+'">'+''.join(tile(P[i],j<2) for j,i in enumerate(numbers))+'</div>'
+ return '<div class="grid '+cls+'">'+''.join(tile(P[i],j<2 and cls=='portfolio') for j,i in enumerate(numbers))+'</div>'
 def controls():
  return f'''<div class="steer"><button type="button" class="circle prev" aria-label="Vorige foto">{ico('prev')}</button><button type="button" class="circle next" aria-label="Volgende foto">{ico('next')}</button></div>'''
 def comments():
@@ -113,10 +144,31 @@ def comments():
  <a href="{esc(reviews)}" {external} class="source">Björn Lambert op Facebook</a></div>
  <a class="rating" href="{gids}" {external}><span class="stars" aria-hidden="true">★★★★★</span><span>5 op 5 op Gouden Gids</span><small>1 beoordeling</small></a></section>'''
 def services():
- return ''.join(f'<a class="row" href="/diensten/{s[0]}/" data-img="{s[2]}"><span>{s[1]}</span><i aria-hidden="true"></i></a>' for s in S)
+ return ''.join(f'<a class="row" href="/diensten/{s[0]}/" data-img="{s[2]}"><span class="swatch-image" aria-hidden="true"><img src="/assets/werk/{s[2]}-s.webp" loading="lazy" alt=""></span><span>{s[1]}</span><i aria-hidden="true"></i></a>' for s in S)
 
-slides=[9,49,0,41]
-hero=''.join(f'<div class="slide {"selected" if j==0 else ""}" aria-hidden="{str(j!=0).lower()}">{image(i,"100vw",j==0)}</div>' for j,i in enumerate(slides))
+# A selection of actual finishes. Colours are visual references, not manufacturer codes.
+studies=[
+ (1,'Olijf','Het zachte groen sluit aan bij de nerf van de eik. Het kalkwit op de deur maakt de overgang naar de volgende kamer helder.'),
+ (0,'Zand','Dezelfde zandtint krijgt op de schuine wand meer schaduw dan bij de douche. Het zwarte staal tekent de contouren van de ruimte.'),
+ (10,'Poeder','Een geschilderde lijn over de kastdeuren verdeelt het vlak in poederroze en saliegroen. Het licht van de pendels verzacht de overgang.'),
+ (2,'Walnoot','De roodbruine gloed van de achterwand komt terug in de houtnerf. Een lichte tint op het plafond laat de keuken ruimer ogen.'),
+ (7,'Groen','Een smalle blauwe rand volgt de boog in de groene muur. Door het kleuraccent aan de binnenkant van de opening zie je het vooral wanneer je de hal doorloopt.'),
+ (5,'Brons','De fijne lijnen van het visgraatmotief vangen het licht boven de eettafel. Het diepe grafiet van de deur houdt de warme tinten in evenwicht.')]
+def study(index,note):
+ key,name,cat,kind,images,desc,palette=P[index]
+ cols=''.join(f'<li><i style="--paint:#{code}"></i>{tone}</li>' for tone,code in (t.split(':') for t in palette.split('|')))
+ return f'''<article class="study" data-study="{key}">
+ <div class="study-photo"><a href="/realisaties/{key}/" aria-label="Bekijk project {name}">{image(images[0],eager=index==1)}</a></div>
+ <div class="study-text"><h2>{name}</h2><p>{note}</p>
+ <ul aria-label="Tinten in de foto">{cols}</ul>
+ <div class="study-links">{textlink('/realisaties/'+key+'/','Bekijk dit project')}{textlink('/contact/?dienst=kleuradvies&amp;inspiratie='+key,'Vraag kleuradvies')}</div></div></article>'''
+def study_links():
+ return ''.join(f'''<a href="/kleuren/?palet={P[n][0]}" style="--tone:#{P[n][6].split('|')[0].split(':')[1]}">
+ <div class="frame">{image(P[n][4][0], '(max-width: 740px) 50vw, 25vw')}</div><span>{name}</span></a>''' for n,name,_ in (studies[x] for x in (4,2,1,5)))
+def study_nav():
+ return ''.join(f'''<a href="/kleuren/?palet={P[n][0]}" data-pick="{P[n][0]}" style="--tone:#{P[n][6].split('|')[0].split(':')[1]}"><i></i><span>{name}</span></a>''' for n,name,_ in studies)
+slides=[P[n] for n in (2,0,5,6)]
+hero=''.join(f'''<div class="slide {"selected" if j==0 else ""}" data-title="{proj[1]}" data-slug="{proj[0]}" aria-hidden="{str(j!=0).lower()}">{image(proj[4][0],"100vw",j==0)}</div>''' for j,proj in enumerate(slides))
 make('','Isabelle Heyse | Schilder- en decoratiewerken in Deinze','Schilderwerken binnen en buiten, decoratieve technieken, behang, kleuradvies en gyprocwerken in Deinze. Ontdek het werk van Isabelle Heyse, Beste Vakvrouw 2023.',f'''
 <section class="hero" aria-label="Uitgelichte realisaties" aria-roledescription="carrousel">
  <div class="hero-pics">{hero}</div>
@@ -125,19 +177,30 @@ make('','Isabelle Heyse | Schilder- en decoratiewerken in Deinze','Schilderwerke
  {btn('/realisaties/','Ontdek mijn werk','white')}</div>
  <div class="shell hero-base">{award()}
  <a class="scroll" href="#selectie" aria-label="Scroll naar de realisaties"><i></i></a>
- <div class="panel"><div class="meter" aria-hidden="true"><span class="num">01</span><div class="track"><i></i></div><span>04</span></div>{controls()}<span class="sr" aria-live="polite"></span></div></div>
+ <div class="panel"><div class="shot-title"><a href="/realisaties/{slides[0][0]}/">{slides[0][1]}</a>
+ <div class="meter" aria-hidden="true"><span class="num">01</span><div class="track"><i></i></div><span>04</span></div></div>{controls()}<span class="sr" aria-live="polite"></span></div></div>
 </section>
-<section class="shell selection section" id="selectie"><div class="section-title" data-rise><div>{mark('Uit het portfolio')}<h2>Realisaties</h2></div>{textlink('/realisaties/','Alle realisaties')}</div>{grid([2,1,5,9],'selection-grid')}</section>
+<section class="shell selection section" id="selectie"><div class="section-title" data-rise><div>{mark('Uit het portfolio')}<h2>Realisaties</h2></div>{textlink('/realisaties/','Alle realisaties')}</div>{grid([0,1,6,9],'selection-grid')}</section>
 <section class="expert section" id="vakwerk"><div class="shell expert-split">
  <div class="frame expert-frame" data-rise>{image(22)}</div>
  <div data-rise>{mark('Diensten')}<h2>Mijn vak</h2>
  <div class="list">{services()}</div></div></div></section>
+<section class="section story-colors shell">
+ <div class="section-title" data-rise><div>{mark('Kleuradvies')}<h2>Kleur in huis</h2></div>{textlink('/kleuren/','Ontdek de paletten')}</div>
+ <div class="study-ribbon" data-rise>{study_links()}</div></section>
 <section class="shell bio section"><div class="bio-text" data-rise>{mark('Over Isabelle')}<h2>Ik ben Isabelle Heyse.</h2>
  <p>Ik ben schilder en decorateur uit Deinze. In een ruimte kijk ik eerst waar het daglicht valt. Soms is één groene wand naast een eiken trap al genoeg om een hal een heel ander karakter te geven.</p>
  <p>In 2023 kreeg ik op de Decoratie Awards de titel Beste Vakvrouw.</p>
  {textlink('/over-isabelle/','Lees mijn verhaal')}</div>
  <a href="/over-isabelle/" class="frame portrait" data-rise>{image(53)}</a></section>
-{comments()}''',classes='home')
+{comments()}''',cover=slides[0][4][0],classes='home')
+make('kleuren','Kleurpaletten voor je interieur','Verken zes kleurcombinaties uit echte projecten van Isabelle Heyse. Bekijk hoe hout, licht en textuur een kleur veranderen.',f'''
+ <section class="shell book section">
+ <div class="book-top"><div>{mark('Uit mijn projecten')}<h1>Kleurpaletten</h1></div>
+ <nav class="chooser" aria-label="Kies een kleurpalet">{study_nav()}</nav></div>
+ <div class="studies" aria-live="polite">{''.join(study(n,note) for n,_,note in studies)}</div>
+ <p class="color-note">De kleuren zijn een impressie van de foto. Bekijk voor je definitieve keuze een staal in de ruimte zelf.</p>
+ </section>''',52,'colours')
 cats=['Alle','Binnen','Buiten','Kleur','Behang']
 buttons=''.join(f'<button type="button" class="filter" data-category="{c}" aria-pressed="{str(c=="Alle").lower()}">{c}</button>' for c in cats)
 make('realisaties','Realisaties in beeld','Bekijk projecten van Isabelle Heyse, van een zachte kalktint in een badkamer tot een geschilderde baksteengevel en behang vol detail.',f'''
@@ -153,10 +216,11 @@ for j,(slug,name,cat,kind,images,desc,palette) in enumerate(P):
  colors=''.join(f'<li><i style="background:#{co}"></i>{cn}</li>' for cn,co in (i.split(':') for i in palette.split('|')))
  make('realisaties/'+slug,name+' · '+kind,desc[:155].rsplit(' ',1)[0]+'…' if len(desc)>155 else desc,f'''
  <article class="shell project"><div class="split">
- <div class="frame lead-photo">{image(images[0],eager=True)}</div><div class="project-text">
+ <button type="button" class="frame lead-photo open-lead" aria-label="Vergroot {name}">{image(images[0],eager=True)}<span>{ico("open")}</span></button><div class="project-text">
  <a class="crumb" href="/realisaties/">Alle realisaties</a>
  <h1>{name}</h1>{mark(kind)}<p>{desc}</p>
  <ul aria-label="Kleuren in beeld" class="palette">{colors}</ul>
+{textlink('/kleuren/?palet='+slug,'Ontdek dit kleurenpalet') if any(P[n][0]==slug for n,_,_ in studies) else ''}
  {btn('/contact/?inspiratie='+slug,'Bespreek een gelijkaardig project','ink')}</div></div>
  {gallery(images)}
  <div class="next-work"><div>{textlink('/realisaties/','Alle realisaties')}</div><a href="/realisaties/{nxt[0]}/">{mark('Volgende reeks')}<h2>{nxt[1]}</h2></a></div>
@@ -168,10 +232,10 @@ for j,(slug,name,photo,intro,p1,p2,images,related) in enumerate(S):
  others=''.join(f'<a href="/diensten/{s[0]}/" class="textlink">{s[1]}</a>' for s in S if s[0]!=slug)
  more=f'<section class="related"><h2>Uit het portfolio</h2>{grid(related,"compact")}</section>' if related else ''
  make('diensten/'+slug,name+' in Deinze',intro+ ' Isabelle Heyse in Deinze.',f'''
- <article class="shell project detail"><div class="split"><div class="frame lead-photo">{image(photo,eager=True)}</div>
+ <article class="shell project detail"><div class="split"><button type="button" class="frame lead-photo open-lead" aria-label="Vergroot {name}">{image(photo,eager=True)}<span>{ico("open")}</span></button>
  <div class="project-text"><a class="crumb" href="/diensten/">Alle diensten</a><h1>{name}</h1>
  <p>{p1}</p><p>{p2}</p>{btn('/contact/?dienst='+slug,'Vraag een offerte','ink')}</div></div>
- {gallery(images)}{more}<div class="others">{mark('Andere diensten')}<div>{others}</div></div>
+ {gallery([photo]+[im for im in images if im!=photo])}{more}<div class="others">{mark('Andere diensten')}<div>{others}</div></div>
  </article>''',photo)
 make('over-isabelle','Over Isabelle en de Decoratie Awards','Maak kennis met Isabelle Heyse, schilder en decorateur uit Deinze. In 2023 won zij de titel Beste Vakvrouw op de Decoratie Awards.',f'''
  <div class="shell project about"><div class="split">
@@ -183,9 +247,12 @@ make('over-isabelle','Over Isabelle en de Decoratie Awards','Maak kennis met Isa
  <section class="award-story section" id="decoratie-awards"><div class="shell split"><div class="frame" data-rise>{image(21)}</div>
  <div data-rise>{laurel()}{mark('Decoratie Awards 2023')}<h2>Beste Vakvrouw</h2>
  <p>In 2023 kreeg ik de titel Beste Vakvrouw op de Decoratie Awards. Bij mijn nominatie ging het over kleuradvies, bijzondere technieken en de kunst om op de juiste plek een accent te leggen.</p>
- <p>Een van mijn favoriete voorbeelden is de traphal met een eiken trap. De groene wand volgt de treden tot in de kleinste hoek.</p>
+ <p>Dat zie je bijvoorbeeld in de hal met de eiken trap. De groene wand volgt de treden tot in de kleinste hoek.</p>
  {textlink('/realisaties/groen-en-eik/','Bekijk de traphal')}</div></div></section>
- <div class="shell behind section"><div class="frame" data-rise>{image(2)}</div><div class="frame" data-rise>{image(53)}</div></div>{comments()}''',20)
+ <section class="shell method section"><div class="frame" data-rise>{image(53)}</div><div data-rise>{mark("Werkwijze")}<h2>Voor de eerste verflaag</h2>
+ <details open><summary>Licht en kleur</summary><p>Een staal naast het raam vertelt maar de helft van het verhaal. Bekijk het ook eens in de donkerste hoek en ’s avonds bij de lampen die je elke dag gebruikt.</p>{textlink('/kleuren/','Bekijk de kleurpaletten')}</details>
+ <details><summary>De ondergrond</summary><p>Een oude verflaag, nieuw pleisterwerk en houten deuren vragen elk een andere voorbereiding. Bij het bekijken van de ruimte let ik op de hechting, kleine beschadigingen en de plekken waar strijklicht over de muur valt.</p>{textlink('/diensten/binnenschilderwerken/','Meer over binnenwerk')}</details>
+ <details><summary>De juiste afwerking</summary><p>Een matte wand houdt het licht zacht. Een fijn patroon of een subtiele glans laat net meer textuur zien. Welke afwerking past, hangt ook af van hoe vaak je het oppervlak aanraakt en schoonmaakt.</p>{textlink('/diensten/decoratieve-technieken/','Ontdek de technieken')}</details></div></section>{comments()}''',20)
 
 options=''.join(f'<option value="{s[0]}">{s[1]}</option>' for s in S)
 suggestions=esc(json.dumps({p[0]:p[1] for p in P}))
